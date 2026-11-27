@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Прохождение олимпиады</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    /* Запрет выделения текста */
+    .quiz-container {
+      -webkit-user-select: none; /* Safari */
+      -moz-user-select: none;    /* Firefox */
+      -ms-user-select: none;     /* IE/Edge */
+      user-select: none;         /* Standard */
+      -webkit-touch-callout: none; /* Запрет callout на iOS */
+      cursor: default;
+      max-width: 800px;
+      margin: 40px auto;
+      padding: 30px;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    }
+
+    /* Стили для вопроса и ответов */
+    .question-number {
+      font-size: 14px;
+      color: #0056b3;
+      margin-bottom: 8px;
+      font-weight: bold;
+    }
+
+    .question-text {
+      font-size: 20px;
+      margin-bottom: 24px;
+      line-height: 1.5;
+    }
+
+    .answer-option {
+      display: block;
+      padding: 12px 16px;
+      margin-bottom: 12px;
+      background: #f9f9f9;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .answer-option:hover {
+      background: #e3f2fd;
+      border-color: #0056b3;
+    }
+
+    .answer-option input {
+      margin-right: 10px;
+    }
+
+    .btn-submit {
+      margin-top: 20px;
+      padding: 12px 24px;
+      background: #0056b3;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+
+    .btn-submit:hover {
+      background: #003f87;
+    }
+
+    .btn-submit:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+
+    .result-message {
+      margin-top: 20px;
+      padding: 12px;
+      border-radius: 8px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+<? include "components/header.html"; ?>
+
+<main class="quiz-container">
+  <div class="question-number">Вопрос <span id="current-question">1</span> из <span id="total-questions">3</span></div>
+  <div class="question-text" id="question-text"></div>
+
+  <form id="quiz-form">
+    <div id="answer-options"></div>
+    <button type="button" id="submit-btn" class="btn-submit">Ответить</button>
+  </form>
+
+  <div id="result-message" class="result-message"></div>
+</main>
+
+<script>
+  // === Защита от копирования ===
+  document.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    alert('Копирование, выделение и скриншоты запрещены во время олимпиады.');
+  });
+
+  // Скрытие содержимого при уходе с вкладки
+  let wasHidden = false;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      document.body.style.visibility = 'hidden';
+      wasHidden = true;
+    } else if (wasHidden) {
+      document.body.style.visibility = 'visible';
+      wasHidden = false;
+      alert('Внимание! Нельзя переключаться на другие вкладки или приложения во время олимпиады.');
+    }
+  });
+
+  // === Логика викторины ===
+  const questions = [
+    {
+      text: "Какой язык программирования используется для веб-разработки на стороне клиента?",
+      options: ["Python", "JavaScript", "Java", "C++"],
+      correct: 1
+    },
+    {
+      text: "Что означает аббревиатура HTML?",
+      options: [
+        "Hyper Text Markup Language",
+        "High Tech Modern Language",
+        "Hyperlink and Text Management Language",
+        "Home Tool Markup Language"
+      ],
+      correct: 0
+    },
+    {
+      text: "Какой тег используется для создания гиперссылки в HTML?",
+      options: ["<link>", "<a>", "<href>", "<url>"],
+      correct: 1
+    }
+  ];
+
+  let currentQuestionIndex = 0;
+  let score = 0;
+
+  const questionTextEl = document.getElementById('question-text');
+  const answerOptionsEl = document.getElementById('answer-options');
+  const submitBtn = document.getElementById('submit-btn');
+  const resultMessageEl = document.getElementById('result-message');
+  const currentQuestionEl = document.getElementById('current-question');
+  const totalQuestionsEl = document.getElementById('total-questions');
+
+  totalQuestionsEl.textContent = questions.length;
+
+  function loadQuestion(index) {
+    const q = questions[index];
+    questionTextEl.textContent = q.text;
+    currentQuestionEl.textContent = index + 1;
+
+    answerOptionsEl.innerHTML = '';
+    q.options.forEach((option, i) => {
+      const label = document.createElement('label');
+      label.className = 'answer-option';
+      label.innerHTML = `<input type="radio" name="answer" value="${i}" /> ${option}`;
+      answerOptionsEl.appendChild(label);
+    });
+
+    resultMessageEl.style.display = 'none';
+    submitBtn.disabled = false;
+    submitBtn.textContent = index === questions.length - 1 ? 'Завершить' : 'Ответить';
+  }
+
+  submitBtn.addEventListener('click', () => {
+    const selected = document.querySelector('input[name="answer"]:checked');
+    if (!selected) {
+      alert('Пожалуйста, выберите вариант ответа.');
+      return;
+    }
+
+    const answerIndex = parseInt(selected.value);
+    const correct = questions[currentQuestionIndex].correct;
+
+    if (answerIndex === correct) {
+      score++;
+      resultMessageEl.textContent = '✅ Верно!';
+      resultMessageEl.style.backgroundColor = '#e8f5e9';
+      resultMessageEl.style.color = '#2e7d32';
+    } else {
+      resultMessageEl.textContent = '❌ Неверно. Правильный ответ: ' + questions[currentQuestionIndex].options[correct];
+      resultMessageEl.style.backgroundColor = '#ffebee';
+      resultMessageEl.style.color = '#c62828';
+    }
+    resultMessageEl.style.display = 'block';
+    submitBtn.disabled = true;
+
+    setTimeout(() => {
+      currentQuestionIndex++;
+      if (currentQuestionIndex < questions.length) {
+        loadQuestion(currentQuestionIndex);
+      } else {
+        // Финальный экран
+        document.querySelector('.quiz-container').innerHTML = `
+          <h2 class="section-title" style="text-align:center; margin-bottom:20px;">Результаты</h2>
+          <p style="font-size:18px; text-align:center; margin-top:20px;">
+            Вы ответили правильно на ${score} из ${questions.length} вопросов.
+          </p>
+          <div style="text-align:center; margin-top:30px;">
+            <a href="quiz.php" class="btn-submit" style="text-decoration:none; display:inline-block; margin-right:10px;">Пройти снова</a>
+            <a href="index.php" class="btn-submit" style="text-decoration:none; display:inline-block; background:#6c757d;">На главную</a>
+          </div>
+        `;
+      }
+    }, 1500);
+  });
+
+  // Загрузка первого вопроса
+  loadQuestion(0);
+</script>
+</body>
+</html>
